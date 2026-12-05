@@ -1,0 +1,4 @@
+Aggiornamento del verificatore.
+
+• Il controllo del telefono usa ora l'elenco di Google delle chiavi di attestazione revocate. Una copia è inclusa nell'app, che continua a contattare solo i servizi di marca temporale
+• Le registrazioni fatte su un telefono con una chiave di attestazione revocata non risultano più fatte su un telefono non modificato con l'app ufficiale

@@ -5,7 +5,7 @@ All notable changes to WitnessClip. Format based on
 [Semantic Versioning](https://semver.org/). The store changelog for each release is in
 `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`.
 
-## [Unreleased]
+## [0.1.2] - 2026-12-05
 
 ### Changed
 - The verifier checks the phone's hardware attestation against Google's list of revoked
@@ -69,5 +69,6 @@ First release.
 - Reproducible release build, dependencies pinned by SHA-256, APK structure check against
   malformed ZIP entries, scripted signing.
 
+[0.1.2]: https://github.com/HexRelic/WitnessClip/releases/tag/v0.1.2
 [0.1.1]: https://github.com/HexRelic/WitnessClip/releases/tag/v0.1.1
 [0.1.0]: https://github.com/HexRelic/WitnessClip/releases/tag/v0.1.0

@@ -1,0 +1,4 @@
+Verifier update.
+
+• The phone check now uses Google's list of revoked attestation keys. A copy comes with the app, so the app still contacts only the timestamp services
+• Recordings from a phone whose attestation key was revoked are no longer shown as made on an unmodified phone with the official app
