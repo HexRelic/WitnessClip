@@ -265,18 +265,28 @@ A file too large for the memory available is reported as a failed check too.
 | `time-mid` | An intermediate token is invalid, out of order, later than the closing time, or more audio lies between two certified instants than the time that passed between them |
 | `time-close` | A closing token is invalid, earlier than the opening, or the file holds more audio than fits between opening and closing |
 | `time-issuer` | (warning) a token is valid but not from a pinned qualified service; it is not counted |
-| `attestation` | The certificate chain is broken or the key was not created for this session. Reported as confirmed only when the chain ends in a Google root, the key is in secure hardware, the boot state is verified, the bootloader is locked and the app is the official one |
+| `attestation` | The certificate chain is broken or the key was not created for this session. Reported as confirmed only when the chain ends in a Google root, no certificate in it is on Google's revocation list, the key is in secure hardware, the boot state is verified, the bootloader is locked and the app is the official one |
 | `continuity` | (warning) declared interruptions, silence imposed by the system, an unexplained difference between sample count and device clock, or an end reason other than the user |
 
 Attestation that is present but not fully confirmed is recorded in the technical data without
 a verdict; the app and the report show it only when it is positively confirmed or
 cryptographically broken.
 
+The revocation list is a copy of `https://android.googleapis.com/attestation/status`, bundled
+in `core/src/main/resources/attestation_status.json` with its date, and refreshed before each
+release by `tools/update_attestation_status.py`. The verifier reads only that copy and makes no
+network request. The list has no revocation dates, so a revoked chain is never confirmed, and
+the opening timestamp's "key did not exist before" claim is made only for an unrevoked
+hardware chain ending in a Google root.
+
 Command line:
 
 ```bash
 ./gradlew :core:run --args="/path/to/recording.flac"
 ```
+
+`--revocation-list status.json` before the file name replaces the bundled list with a copy the
+user downloaded.
 
 Without our code, the same checks can be done with `sha256sum`, `ffmpeg`, `openssl ts` and
 `openssl cms`; the steps are in the `VERIFY.txt` inside every package.

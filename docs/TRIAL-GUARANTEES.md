@@ -155,6 +155,15 @@ tampering. The app and the report mention this point only when it is positively 
 When it is not, the other sections still hold. The raw certificates are always in the file
 for an expert to examine.
 
+On some older phones, the attestation keys installed at the factory have leaked, and a leaked
+key can sign false statements about a phone. Google revokes such keys and publishes the list
+of revoked certificates. Each WitnessClip release carries a dated copy of that list, and the
+verifier checks every certificate in the chain against it; the app never contacts Google. If
+one of them is revoked, neither this point nor section 3 is confirmed. The list doesn't say
+when a key was revoked, so this applies whenever the recording was made. The command-line
+verifier can also be given a newer copy of the list, downloaded by the person checking.
+Phones that launched with Android 16 or later no longer have factory keys of this kind.
+
 The release signing certificate is published with each release and is the value that appears
 in the attestation. Because the app builds reproducibly from public source
 ([REPRODUCIBLE.md](REPRODUCIBLE.md)), an expert can confirm that the app which made a recording

@@ -586,6 +586,29 @@ class CoreTest {
         assertTrue(again.size() > 1000)
     }
 
+    private fun certWithSerial(serial: BigInteger) = SoftSigner().pair.let { p ->
+        JcaX509CertificateConverter().getCertificate(
+            JcaX509v3CertificateBuilder(X500Name("CN=test"), serial, Date(0), Date(4102444800000L), X500Name("CN=test"), p.public)
+                .build(JcaContentSignerBuilder("SHA256withECDSA").build(p.private)))
+    }
+
+    @Test fun revocationList() {
+        val list = RevocationList.parse("""{"entries":{"2a":{"status":"REVOKED","reason":"KEY_COMPROMISE"},"c0ffee":{"status":"SUSPENDED"}}}""", "test list")
+        assertEquals(listOf("2a (REVOKED, KEY_COMPROMISE)"), list.revoked(listOf(certWithSerial(BigInteger.valueOf(42)), certWithSerial(BigInteger.valueOf(43)))))
+        assertEquals(listOf("c0ffee (SUSPENDED)"), list.revoked(listOf(certWithSerial(BigInteger("c0ffee", 16)))))
+        assertTrue(list.revoked(listOf(certWithSerial(BigInteger.ONE))).isEmpty())
+        for (bad in listOf("[]", "{}", """{"entries":[]}""", """{"entries":{"2a":"REVOKED"}}""", "not json")) {
+            assertThrows(bad, Exception::class.java) { RevocationList.parse(bad, "bad") }
+        }
+
+        // The bundled copy loads, is dated, and matches serials written the way Google writes them.
+        val bundled = Attestation.bundledRevocations
+        assertTrue(bundled.source!!, bundled.source!!.matches(Regex("Google's revocation list of \\d{4}-\\d{2}-\\d{2}")))
+        assertTrue(bundled.size > 1000)
+        val first = Regex("\"([0-9a-f]+)\"\\s*:").find(Attestation::class.java.getResource("/attestation_status.json")!!.readText())!!.groupValues[1]
+        assertEquals(1, bundled.revoked(listOf(certWithSerial(BigInteger(first, 16)))).size)
+    }
+
     @Test fun asicContainer() {
         val dir = File("build/test-out").apply { mkdirs() }
         val f = File(dir, "asic-src.flac")

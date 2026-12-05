@@ -102,6 +102,11 @@ On any computer with JDK 17, from a checkout of this repository:
 ./gradlew :core:run --args="/path/to/recording.flac"
 ```
 
+The phone's hardware attestation is checked against the copy of Google's revocation list
+included in each release. To use a newer copy, download
+`https://android.googleapis.com/attestation/status` yourself and add
+`--revocation-list /path/to/status.json` before the file name.
+
 You don't have to use this verifier. Every evidence package includes a `VERIFY.txt` that
 walks through the same checks with `sha256sum`, `ffmpeg` and `openssl`.
 

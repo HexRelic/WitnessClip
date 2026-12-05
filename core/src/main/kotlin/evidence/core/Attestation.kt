@@ -5,6 +5,9 @@ package evidence.core
 
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.bouncycastle.asn1.ASN1Boolean
 import org.bouncycastle.asn1.ASN1Enumerated
 import org.bouncycastle.asn1.ASN1Integer
@@ -31,8 +34,43 @@ class AttestationInfo(
     val appSigners: List<String>,
 )
 
+/**
+ * Google's list of revoked attestation certificates (https://android.googleapis.com/attestation/status),
+ * keyed by serial number in lowercase hexadecimal. [source] names the copy used, for the report;
+ * it is null when no list could be read, and attestation is then never confirmed.
+ */
+class RevocationList(private val entries: Map<String, String>, val source: String?) {
+    val size get() = entries.size
+
+    /** "serial (status, reason)" for each certificate of [chain] that is on the list. */
+    fun revoked(chain: List<X509Certificate>): List<String> =
+        chain.mapNotNull { c -> val s = c.serialNumber.toString(16); entries[s]?.let { "$s ($it)" } }
+
+    companion object {
+        /** Reads the list in Google's published format; throws if it doesn't have that shape. */
+        fun parse(json: String, source: String): RevocationList {
+            val entries = J.parseToJsonElement(json) as? JsonObject ?: throw IllegalArgumentException("not a JSON object")
+            val list = entries["entries"] as? JsonObject ?: throw IllegalArgumentException("no \"entries\" object")
+            return RevocationList(list.mapValues { (_, v) ->
+                val o = v as? JsonObject ?: throw IllegalArgumentException("entry is not an object")
+                listOf("status", "reason").mapNotNull { (o[it] as? JsonPrimitive)?.contentOrNull }.joinToString(", ")
+            }, source)
+        }
+    }
+}
+
 object Attestation {
     private const val OID = "1.3.6.1.4.1.11129.2.1.17"
+
+    /** The copy of Google's revocation list bundled with this release (tools/update_attestation_status.py). No network. */
+    val bundledRevocations: RevocationList by lazy {
+        fun res(name: String) = Attestation::class.java.getResourceAsStream(name)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        try {
+            RevocationList.parse(res("/attestation_status.json")!!, "Google's revocation list of ${res("/attestation_status.date")!!.trim()}")
+        } catch (e: Exception) {
+            RevocationList(emptyMap(), null)
+        }
+    }
 
     /** SHA-256 of the public keys of Google's hardware attestation roots (bundled, from android.googleapis.com). */
     val googleRoots: Set<String> by lazy {

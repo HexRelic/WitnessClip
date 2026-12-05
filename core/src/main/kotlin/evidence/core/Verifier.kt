@@ -68,11 +68,14 @@ fun ecVerify(key: PublicKey, data: ByteArray, sig: ByteArray): Boolean = try {
 
 /**
  * Independent check of a sealed recording. Uses nothing but the file itself, the bundled
- * Google attestation roots and standard cryptography. No network.
+ * Google attestation roots and revocation list, and standard cryptography. No network.
  */
 object Verifier {
-    /** Never throws: a file that cannot be understood is reported as a failed check. */
-    fun verify(flac: InputStream): Report = try { check(flac) } catch (e: Exception) {
+    /**
+     * Never throws: a file that cannot be understood is reported as a failed check.
+     * [revocations] defaults to the list bundled with this release; the command-line verifier can pass a newer one.
+     */
+    fun verify(flac: InputStream, revocations: RevocationList = Attestation.bundledRevocations): Report = try { check(flac, revocations) } catch (e: Exception) {
         Report(listOf(Check("bundle", Status.FAIL, "Malformed evidence: ${e.javaClass.simpleName} ${e.message ?: ""}".trim())), null, null, null, null, 0.0, 0)
     } catch (e: OutOfMemoryError) {
         // Everything allocated for this file is unreachable again here. A file that could
@@ -99,7 +102,7 @@ object Verifier {
         if (part != null) need(part.firstAudio >= 0 && part.audioEntries >= 0 && part.firstAudio.toLong() + part.audioEntries <= audio, "part range outside the recording")
     }
 
-    private fun check(flac: InputStream): Report {
+    private fun check(flac: InputStream, revocations: RevocationList): Report {
         val checks = ArrayList<Check>()
         fun add(id: String, s: Status, d: String) { checks.add(Check(id, s, d)) }
 
@@ -291,14 +294,21 @@ object Verifier {
                 val level = when (att.securityLevel) { 2 -> "StrongBox"; 1 -> "TEE"; else -> "software" }
                 val boot = when (att.bootState) { 0 -> "verified"; 1 -> "self-signed"; 2 -> "unverified"; 3 -> "failed"; else -> "unknown" }
                 val detail = "Key in $level, boot $boot, bootloader ${if (att.deviceLocked == true) "locked" else "not locked"}, app ${att.packages.joinToString()} signed by ${att.appSigners.joinToString { it.take(16) + "…" }}."
-                val strong = chain.googleRoot && att.securityLevel >= 1 && att.bootState == 0 && att.deviceLocked == true && m.app.pkg in att.packages
+                // Leaked factory attestation keys can sign any claim; Google revokes them. The list has no
+                // revocation dates, so a revoked chain is never confirmed, whenever the recording was made.
+                val revoked = if (chain.googleRoot) revocations.revoked(sessionCerts) else emptyList()
+                val hardware = chain.googleRoot && revocations.source != null && revoked.isEmpty() && att.securityLevel >= 1
+                val strong = hardware && att.bootState == 0 && att.deviceLocked == true && m.app.pkg in att.packages
                 when {
+                    revoked.isNotEmpty() -> add("attestation", Status.INFO, "Google has revoked ${if (revoked.size == 1) "a certificate" else "${revoked.size} certificates"} in this attestation chain (${revoked.joinToString()}; ${revocations.source}), so it cannot be relied on. $detail")
+                    chain.googleRoot && revocations.source == null -> add("attestation", Status.INFO, "No revocation list available, so the attestation cannot be confirmed. $detail")
                     strong && !Release.official(att.appSigners) -> add("attestation", Status.INFO, "The app that made this recording is not signed with the official release key. $detail")
-                    strong -> add("attestation", Status.OK, detail)
+                    strong -> add("attestation", Status.OK, "$detail No certificate in the chain is on ${revocations.source}.")
                     !chain.googleRoot -> add("attestation", Status.INFO, "Attestation root is not a known Google key. $detail")
                     else -> add("attestation", Status.INFO, "Attestation present, device state not confirmed as verified. $detail")
                 }
-                if (openTime != null) add("attestation", Status.INFO, "Recording key did not exist before the opening timestamp.")
+                // The challenge only means something when Google's root vouches for the hardware that wrote it.
+                if (openTime != null && hardware) add("attestation", Status.INFO, "Recording key did not exist before the opening timestamp.")
             }
         }
 

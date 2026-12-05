@@ -5,6 +5,17 @@ All notable changes to WitnessClip. Format based on
 [Semantic Versioning](https://semver.org/). The store changelog for each release is in
 `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`.
 
+## [Unreleased]
+
+### Changed
+- The verifier checks the phone's hardware attestation against Google's list of revoked
+  attestation certificates. A copy of the list, with its date, is included in each release, so
+  the app still contacts no one but the timestamp services. A recording whose chain contains a
+  revoked certificate is no longer reported as made on a genuine phone with the official app.
+- The command-line verifier accepts `--revocation-list <file>` to use a newer copy of the list.
+- The technical line "Recording key did not exist before the opening timestamp" now appears only
+  when an unrevoked hardware attestation ending in a Google root supports it.
+
 ## [0.1.1] - 2026-11-28
 
 ### Fixed

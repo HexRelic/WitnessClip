@@ -106,8 +106,10 @@ For each release:
 
 1. Raise `versionCode` and set `versionName` in `app/build.gradle.kts`, and add the store
    changelog in `fastlane/metadata/android/*/changelogs/<versionCode>.txt`.
-2. Re-check the timestamp services against the trusted list (`python3 tools/tsl_check.py`)
-   and, if dependencies changed, the licences ([DEPENDENCIES.md](DEPENDENCIES.md)).
+2. Re-check the timestamp services against the trusted list (`python3 tools/tsl_check.py`),
+   refresh the bundled copy of Google's attestation revocation list
+   (`python3 tools/update_attestation_status.py`, then commit the two changed files) and, if
+   dependencies changed, the licences ([DEPENDENCIES.md](DEPENDENCIES.md)).
 3. Build, sign and verify:
 
    ```bash

@@ -48,6 +48,7 @@ Obligations and how they are met:
 | Liberation Sans Regular 2.1.5 (`core/src/main/resources/font/`, SHA-256 `075e71be4c58beda172ecb574a799308f04c3d054c6a5b7434954d3b0f1b28d8`) | Google and Red Hat, <https://github.com/liberationfonts>; copied from the Debian/Ubuntu package `fonts-liberation`. Embedded in the PDF reports so they are valid PDF/A. | SIL Open Font License 1.1 (free; embedding in documents explicitly allowed; text shipped next to the font and in the app) |
 | Sounds, images, photos | none | n/a |
 | `core/src/main/resources/attestation_roots.json` | Google's public hardware-attestation root certificates, downloaded from `https://android.googleapis.com/attestation/root` | public certificates published for verification |
+| `core/src/main/resources/attestation_status.json` and `attestation_status.date` | Google's public list of revoked attestation certificates, downloaded unchanged from `https://android.googleapis.com/attestation/status` by `tools/update_attestation_status.py`, with the list's date | public data published for verification |
 | `LICENSE` | GNU GPL version 3, Free Software Foundation | verbatim copying of the licence text is permitted |
 | Name "WitnessClip" and icon | project owner | trademark, see `TRADEMARK.md`; not licensed under the GPL |
 

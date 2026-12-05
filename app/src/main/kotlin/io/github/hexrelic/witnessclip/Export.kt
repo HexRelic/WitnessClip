@@ -157,6 +157,9 @@ ZIP archive). Anyone can check it with free, standard tools.
        -content META-INF/ASiCManifest001.xml -noverify
    La catena di certificati e' l'attestazione hardware Android del dispositivo.
    The certificate chain is the device's Android hardware key attestation.
+   Nessun certificato della catena deve comparire nell'elenco di revoca di Google:
+   No certificate in the chain may appear in Google's revocation list:
+     https://android.googleapis.com/attestation/status
 
 6. Audio contro sigillo / Audio against the seal
    evidence.json elenca, per ogni secondo, lo SHA-256 dei campioni PCM (24 bit little-endian,
